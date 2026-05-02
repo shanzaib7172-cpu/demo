@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Seller Earnings</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    h2 {
+      color: #ff2d5d;
+      text-align: center;
+    }
+
+    table {
+      width: 100%;
+      background: #ff2768;
+      border-radius: 10px;
+      border-collapse: collapse;
+      margin-top: 5px; 
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      background: white;
+    }
+    body {
+    background: #ffc6c3;  
+}
+    .widget {
+      background: #ff2768; 
+      padding: 10px 10px;
+      border-radius: 20px;
+      color: white;
+      display: inline-block;
+      margin: 20px auto;
+    }
+
+    .center {
+      margin: 5px 0; 
+      text-align: center;
+    }
+
+    /* Stylish buttons */
+    .filter-btn {
+      background: linear-gradient(45deg, #ff2768, #ff6a88);
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      margin: 4px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .filter-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 10px rgba(255, 39, 104, 0.3);
+    }
+
+    .filter-btn.active {
+      background: #222;
+    }
+
+    /* ✅ reduce space under chart */
+    #earningsChart {
+      margin-bottom: 0px;
+    }
+  </style>
+</head>
+<body>
+<div id="earnings-page">
+
+<h2> Earnings Summary</h2>
+
+
+
+<div class="center" style="margin-bottom:5px;">
+  <form method="get" action="{% url 'seller_earnings' %}">
+    <button type="submit" name="filter" value="today" class="filter-btn">Today</button>
+    <button type="submit" name="filter" value="week" class="filter-btn">This Week</button>
+    <button type="submit" name="filter" value="month" class="filter-btn">This Month</button>
+  </form>
+</div>
+
+{% if product_earnings %}
+
+<div class="center">
+  <div class="widget">
+    <h4>Grand Total</h4>
+    <p>Rs. {{ grand_total|floatformat:2 }}</p>
+  </div>
+</div>
+
+<table>
+  <tr>
+    <th>Image</th>
+    <th>Product</th>
+    <th>Quantity Sold</th>
+    <th>Total Earned</th>
+    <th>Rating</th>
+  </tr>
+
+  {% for item in product_earnings %}
+  <tr>
+    <td>
+      {% if item.image_url %}
+        <img src="{{ item.image_url }}" width="60" style="border-radius:8px;">
+      {% else %}
+        N/A
+      {% endif %}
+    </td>
+    <td>{{ item.product_name }}</td>
+    <td>{{ item.total_quantity }}</td>
+    <td>Rs. {{ item.total_earned|floatformat:2 }}</td>
+    <td>
+      {% if item.avg_rating %}
+        {% for i in "12345" %}
+          {% if forloop.counter <= item.avg_rating %}
+            <span style="color:#f5c518;">★</span>
+          {% else %}
+            <span style="color:#ccc;">★</span>
+          {% endif %}
+        {% endfor %}
+        ({{ item.avg_rating|floatformat:1 }})
+      {% else %}
+        No Ratings
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% else %}
+<div class="center">
+  <h3>No earnings yet</h3>
+  <p>Your sold products and earnings will appear here.</p>
+</div>
+{% endif %}
+
+</div>
+<div style="width:30%; height:200px; margin:10px auto;">
+  <canvas id="earningsChart"></canvas>
+</div>
+<script>
+const labels = [
+  {% for item in earnings_chart %}
+    "{{ item.date|date:'d M' }}",
+  {% endfor %}
+];
+
+const data = [
+  {% for item in earnings_chart %}
+    {{ item.total }},
+  {% endfor %}
+];
+
+const ctx = document.getElementById('earningsChart');
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Earnings (Rs)',
+            data: data,
+            borderColor: '#ff2768',
+            backgroundColor: 'rgba(255, 39, 104, 0.15)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 5,
+            pointBackgroundColor: '#ff2768'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: true
+            }
+        },
+        scales: {
+            x: {
+                grid: { display: true }
+            },
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+
+</body>
+</html>
